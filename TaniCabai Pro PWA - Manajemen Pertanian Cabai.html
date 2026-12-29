@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaniCabai Pro - Manajemen Pertanian Cabai</title>
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#16a34a">
+    <meta name="description" content="Aplikasi manajemen pertanian cabai lengkap: per blok, jadwal kocor & spray, panen, tengkulak, stok, dan keuangan.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="TaniCabai">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link id="pwa-manifest-link" rel="manifest" href="./manifest.json">
+    <link id="pwa-apple-icon" rel="apple-touch-icon" href="">
+    <link id="pwa-favicon" rel="icon" type="image/svg+xml" href="">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js untuk grafik pendapatan vs pengeluaran -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        tani: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                        },
+                        cabai: {
+                            50: '#fef2f2',
+                            100: '#fee2e2',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi scrollbar halus */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Hide scrollbar pada menu horizontal mobile */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Safe area padding untuk navigasi bawah di HP */
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-tani-200 selection:text-tani-900">
+
+    <!-- Container Utama -->
+    <div class="min-h-screen flex flex-col lg:flex-row">
+        
+        <!-- SIDEBAR DESKTOP -->
+        <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30">
+            <!-- Logo Brand -->
+            <div class="flex items-center gap-3 px-6 py-5 border-b border-slate-100">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-tani-600 to-tani-800 flex items-center justify-center text-white shadow-md shadow-tani-600/20">
+                    <i class="fa-solid fa-pepper-hot text-lg text-cabai-100"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-slate-900 leading-tight">Tani<span class="text-cabai-600">Cabai</span></h1>
+                    <p class="text-[11px] font-medium text-tani-600 uppercase tracking-wider">Manajemen Kebun</p>
+                </div>
+            </div>
+
+            <!-- Menu Navigasi Desktop -->
+            <nav id="desktop-nav" class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+                <!-- Diisi via JavaScript -->
+            </nav>
+
+            <!-- Status Online/Offline, Instal PWA & Backup di Bawah Sidebar -->
+            <div class="p-4 border-t border-slate-100 bg-slate-50/50 space-y-2.5">
+                <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-white border border-slate-200/80 text-xs font-medium">
+                    <span class="text-slate-500">Status Jaringan</span>
+                    <span id="desktop-network-badge" class="flex items-center gap-1.5 text-tani-700 font-semibold">
+                        <span class="w-2 h-2 rounded-full bg-tani-500"></span> Online
+                    </span>
+                </div>
+                <button id="sidebar-install-btn" onclick="triggerInstallApp()" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-tani-600 to-tani-700 hover:from-tani-700 hover:to-tani-800 rounded-xl shadow-sm transition">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Instal Aplikasi</span>
+                </button>
+                <button onclick="navigateTo('pengaturan')" class="w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-tani-50 hover:border-tani-200 hover:text-tani-700 transition">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-database text-tani-600"></i> Data & Backup</span>
+                    <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- HEADER MOBILE -->
+        <header class="lg:hidden sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-tani-600 to-tani-800 flex items-center justify-center text-white shadow-sm">
+                    <i class="fa-solid fa-pepper-hot text-cabai-100"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base text-slate-900 leading-tight">Tani<span class="text-cabai-600">Cabai</span></h1>
+                    <p id="mobile-header-subtitle" class="text-[11px] text-slate-500 font-medium">Dashboard Ringkasan</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="mobile-network-dot" class="w-2.5 h-2.5 rounded-full bg-tani-500 ring-2 ring-tani-100" title="Online"></span>
+                <button id="header-install-btn" onclick="triggerInstallApp()" class="px-2.5 py-1.5 rounded-xl bg-tani-600 hover:bg-tani-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition" title="Instal Aplikasi">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Instal</span>
+                </button>
+                <button onclick="openMobileMoreMenu()" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200 transition" title="Menu Lainnya">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- KONTEN UTAMA -->
+        <main class="flex-1 lg:pl-64 pb-24 lg:pb-10">
+            <div id="app-content" class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+                <!-- Halaman dinamis dirender di sini -->
+            </div>
+        </main>
+
+        <!-- NAVIGASI BAWAH MOBILE -->
+        <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 pb-safe shadow-[0_-4px_12px_rgba(0,0,0,0.04)]">
+            <div class="grid grid-cols-5 h-16">
+                <button onclick="navigateTo('dashboard')" data-mobnav="dashboard" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-tani-600">
+                    <i class="fa-solid fa-chart-pie text-lg"></i>
+                    <span class="text-[10px] font-semibold">Home</span>
+                </button>
+                <button onclick="navigateTo('blok')" data-mobnav="blok" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-slate-500">
+                    <i class="fa-solid fa-layer-group text-lg"></i>
+                    <span class="text-[10px] font-medium">Blok</span>
+                </button>
+                <button onclick="navigateTo('jadwal')" data-mobnav="jadwal" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-slate-500">
+                    <i class="fa-solid fa-calendar-check text-lg"></i>
+                    <span class="text-[10px] font-medium">Jadwal</span>
+                </button>
+                <button onclick="navigateTo('jual')" data-mobnav="jual" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-slate-500">
+                    <i class="fa-solid fa-sack-dollar text-lg"></i>
+                    <span class="text-[10px] font-medium">Jual</span>
+                </button>
+                <button onclick="openMobileMoreMenu()" data-mobnav="more" class="mob-nav-btn flex flex-col items-center justify-center gap-1 text-slate-500">
+                    <i class="fa-solid fa-grid-2 text-lg"></i>
+                    <span class="text-[10px] font-medium">Menu</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- DRAWER MENU LAINNYA (MOBILE) -->
+    <div id="mobile-more-drawer" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs" onclick="closeMobileMoreMenu()"></div>
+        <div class="absolute bottom-0 inset-x-0 bg-white rounded-t-3xl p-5 shadow-2xl transform transition-transform">
+            <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-4"></div>
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900">Semua Modul Pertanian</h3>
+                <button onclick="closeMobileMoreMenu()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="mobile-more-grid" class="grid grid-cols-3 gap-3 mb-4">
+                <!-- Diisi via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL FORM DINAMIS -->
+    <div id="modal-overlay" class="fixed inset-0 z-50 hidden overflow-y-auto">
+        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity" onclick="closeModal()"></div>
+            <div class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all sm:my-8 w-full max-w-lg border border-slate-100">
+                <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-slate-50/70">
+                    <h3 id="modal-title" class="text-base font-bold text-slate-900">Form</h3>
+                    <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-slate-700 flex items-center justify-center transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="modal-body" class="p-5 max-h-[75vh] overflow-y-auto">
+                    <!-- Isi Form -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFIKASI -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- MODAL KONFIRMASI KUSTOM (Pengganti confirm/alert) -->
+    <div id="confirm-overlay" class="fixed inset-0 z-[70] hidden flex items-center justify-center p-4">
+        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" onclick="closeConfirm()"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full z-10 text-center">
+            <div class="w-12 h-12 rounded-full bg-cabai-50 text-cabai-600 flex items-center justify-center mx-auto mb-3 text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h4 id="confirm-title" class="font-bold text-slate-900 text-lg mb-1">Konfirmasi</h4>
+            <p id="confirm-message" class="text-sm text-slate-500 mb-5">Apakah Anda yakin?</p>
+            <div class="flex gap-3">
+                <button onclick="closeConfirm()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-medium text-sm hover:bg-slate-50 transition">Batal</button>
+                <button id="confirm-yes-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-cabai-600 text-white font-medium text-sm hover:bg-cabai-700 transition shadow-sm">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT APLIKASI UTAMA -->
+    <script>
+        // ==========================================
+        // 1. KONSTANTA & KONFIGURASI NAVIGASI
+        // ==========================================
+        const STORAGE_KEY = 'tanicabai_pro_db_v1';
+
+        const NAV_ITEMS = [
+            { id: 'dashboard', label: 'Dashboard', icon: 'fa-chart-pie', color: 'text-tani-600' },
+            { id: 'blok', label: 'Per Blok (Lahan)', icon: 'fa-layer-group', color: 'text-emerald-600' },
+            { id: 'jadwal', label: 'Jadwal Kocor & Spray', icon: 'fa-calendar-check', color: 'text-sky-600' },
+            { id: 'jual', label: 'Jual Cabai (Panen)', icon: 'fa-sack-dollar', color: 'text-cabai-600' },
+            { id: 'tengkulak', label: 'Tengkulak', icon: 'fa-users', color: 'text-indigo-600' },
+            { id: 'beli', label: 'Beli Pupuk & Obat', icon: 'fa-cart-shopping', color: 'text-amber-600' },
+            { id: 'stok', label: 'Stok Pupuk & Obat', icon: 'fa-boxes-stacked', color: 'text-teal-600' },
+            { id: 'pengeluaran', label: 'Pengeluaran Lain', icon: 'fa-wallet', color: 'text-orange-600' },
+            { id: 'hutang', label: 'Hutang & Piutang', icon: 'fa-hand-holding-dollar', color: 'text-rose-600' },
+            { id: 'pengaturan', label: 'Backup & Data', icon: 'fa-database', color: 'text-slate-600' },
+        ];
+
+        let currentPage = 'dashboard';
+        let chartInstance = null;
+        let hutangTab = 'piutang'; // 'piutang' atau 'hutang'
+        let confirmCallback = null;
+
+        // ==========================================
+        // 2. DATA CONTOH REALISTIS (SAMPLE DATA)
+        // ==========================================
+        function getTodayStr(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
+        }
+
+        function createSampleData() {
+            return {
+                blocks: [
+                    { id: 'blk-1', code: 'Blok A - Timur', variety: 'Cabai Rawit Ori 212', plants: 1500, plantDate: getTodayStr(-78), status: 'Panen', notes: 'Tanah subur dekat irigasi utama, sudah petik ke-4.' },
+                    { id: 'blk-2', code: 'Blok B - Tengah', variety: 'Cabai Merah Keriting (CMK) Lado', plants: 1200, plantDate: getTodayStr(-45), status: 'Generatif', notes: 'Mulai berbunga lebat, butuh kalsium & kalium tinggi.' },
+                    { id: 'blk-3', code: 'Blok C - Barat', variety: 'Cabai Rawit Kaliber', plants: 1000, plantDate: getTodayStr(-18), status: 'Vegetatif', notes: 'Pertumbuhan tunas seragam, bebas keriting.' }
+                ],
+                tengkulak: [
+                    { id: 'tkg-1', name: 'H. Sudirman (Pasar Induk)', phone: '081234567890', address: 'Los B-12 Pasar Induk', notes: 'Langganan utama, timbangan jujur, bayar cepat.' },
+                    { id: 'tkg-2', name: 'Bu Siti Rahmah', phone: '085711223344', address: 'Jl. Poros KM 4', notes: 'Sering ambil grade A untuk kiriman luar kota.' },
+                    { id: 'tkg-3', name: 'CV Tani Makmur Jaya', phone: '082199887766', address: 'Kawasan Gudang Timur', notes: 'Pembayaran tempo 7 hari untuk partai besar.' }
+                ],
+                inventory: [
+                    { id: 'inv-1', name: 'NPK Mutiara 16-16-16', category: 'Pupuk', stock: 12, unit: 'kg', minStock: 10 },
+                    { id: 'inv-2', name: 'MKP Pak Tani (Mono Kalium Fosfat)', category: 'Pupuk', stock: 3, unit: 'kg', minStock: 5 },
+                    { id: 'inv-3', name: 'Abamectin 18 EC (Demolish)', category: 'Insektisida', stock: 150, unit: 'ml', minStock: 200 },
+                    { id: 'inv-4', name: 'Mancozeb 80 WP (Dithane)', category: 'Fungisida', stock: 800, unit: 'gr', minStock: 500 },
+                    { id: 'inv-5', name: 'Kalsium Nitrat (KNO3 Putih)', category: 'Pupuk', stock: 8, unit: 'kg', minStock: 5 },
+                    { id: 'inv-6', name: 'ZPT Atonik', category: 'ZPT & Nutrisi', stock: 400, unit: 'ml', minStock: 100 }
+                ],
+                schedules: [
+                    { id: 'sch-1', blockId: 'blk-1', type: 'Spray', date: getTodayStr(0), invId: 'inv-3', itemName: 'Abamectin 18 EC (Demolish)', dose: '1 ml / liter', qtyUsed: 15, status: 'Terjadwal', notes: 'Antisipasi thrips dan tungau di daun muda.' },
+                    { id: 'sch-2', blockId: 'blk-2', type: 'Kocor', date: getTodayStr(0), invId: 'inv-2', itemName: 'MKP Pak Tani (Mono Kalium Fosfat)', dose: '3 gr / liter', qtyUsed: 1, status: 'Terjadwal', notes: 'Memperkuat bunga agar tidak rontok.' },
+                    { id: 'sch-3', blockId: 'blk-3', type: 'Kocor', date: getTodayStr(2), invId: 'inv-1', itemName: 'NPK Mutiara 16-16-16', dose: '10 gr / liter', qtyUsed: 3, status: 'Terjadwal', notes: 'Kocor susulan fase vegetatif.' },
+                    { id: 'sch-4', blockId: 'blk-1', type: 'Spray', date: getTodayStr(-3), invId: 'inv-4', itemName: 'Mancozeb 80 WP (Dithane)', dose: '2 gr / liter', qtyUsed: 40, status: 'Selesai', notes: 'Pencegahan patek/antraknosa setelah hujan.' }
+                ],
+                sales: [
+                    { id: 'sl-1', date: getTodayStr(-10), blockId: 'blk-1', tengkulakId: 'tkg-1', grade: 'Grade A', weight: 85, pricePerKg: 42000, total: 3570000, payStatus: 'Lunas', notes: 'Petikan ke-2 cabai rawit ori' },
+                    { id: 'sl-2', date: getTodayStr(-5), blockId: 'blk-1', tengkulakId: 'tkg-2', grade: 'Grade A', weight: 110, pricePerKg: 45000, total: 4950000, payStatus: 'Lunas', notes: 'Petikan ke-3 kualitas super' },
+                    { id: 'sl-3', date: getTodayStr(-1), blockId: 'blk-1', tengkulakId: 'tkg-3', grade: 'Campur', weight: 95, pricePerKg: 38000, total: 3610000, payStatus: 'Belum Lunas', notes: 'Petikan ke-4, tempo 7 hari' }
+                ],
+                purchases: [
+                    { id: 'pur-1', date: getTodayStr(-20), invId: 'inv-1', itemName: 'NPK Mutiara 16-16-16', category: 'Pupuk', qty: 25, unit: 'kg', totalPrice: 450000, supplier: 'Toko Tani Subur', payStatus: 'Lunas' },
+                    { id: 'pur-2', date: getTodayStr(-12), invId: 'inv-3', itemName: 'Abamectin 18 EC (Demolish)', category: 'Insektisida', qty: 200, unit: 'ml', totalPrice: 185000, supplier: 'Kios Pertanian Berkah', payStatus: 'Hutang' },
+                    { id: 'pur-3', date: getTodayStr(-7), invId: 'inv-4', itemName: 'Mancozeb 80 WP (Dithane)', category: 'Fungisida', qty: 1000, unit: 'gr', totalPrice: 140000, supplier: 'Toko Tani Subur', payStatus: 'Lunas' }
+                ],
+                expenses: [
+                    { id: 'exp-1', date: getTodayStr(-15), category: 'Mulsa & Ajir', blockId: 'blk-3', amount: 650000, notes: 'Beli mulsa plastik hitam perak 1 roll' },
+                    { id: 'exp-2', date: getTodayStr(-8), category: 'Tenaga Kerja', blockId: 'blk-1', amount: 450000, notes: 'Upah 3 orang petik cabai & sortir' },
+                    { id: 'exp-3', date: getTodayStr(-4), category: 'BBM', blockId: '', amount: 150000, notes: 'Bensin mesin pompa air & sprayer' },
+                    { id: 'exp-4', date: getTodayStr(-2), category: 'Listrik & Air', blockId: '', amount: 120000, notes: 'Token listrik sumur bor' }
+                ],
+                debts: [
+                    { id: 'dbt-1', type: 'piutang', party: 'CV Tani Makmur Jaya', date: getTodayStr(-1), dueDate: getTodayStr(6), total: 3610000, paid: 1000000, status: 'Sebagian', notes: 'Otomatis dari Jual Cabai (Petikan ke-4)', refId: 'sl-3' },
+                    { id: 'dbt-2', type: 'hutang', party: 'Kios Pertanian Berkah', date: getTodayStr(-12), dueDate: getTodayStr(18), total: 185000, paid: 0, status: 'Belum Lunas', notes: 'Otomatis dari Beli Abamectin 18 EC', refId: 'pur-2' }
+                ]
+            };
+        }
+
+        // ==========================================
+        // 3. STATE MANAGEMENT & LOCAL STORAGE
+        // ==========================================
+        let db = loadDB();
+
+        function loadDB() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    return JSON.parse(raw);
+                }
+            } catch (e) {
+                console.error('Gagal memuat localStorage:', e);
+            }
+            const sample = createSampleData();
+            saveDB(sample);
+            return sample;
+        }
+
+        function saveDB(data = db) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (e) {
+                showToast('Gagal menyimpan data ke penyimpanan lokal!', 'error');
+            }
+        }
+
+        function genId(prefix = 'id') {
+            return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        }
+
+        // ==========================================
+        // 4. HELPER FORMAT & UI
+        // ==========================================
+        function formatRp(num) {
+            const n = Number(num) || 0;
+            return 'Rp ' + n.toLocaleString('id-ID');
+        }
+
+        function formatDateID(dateStr) {
+            if (!dateStr) return '-';
+            const d = new Date(dateStr + 'T00:00:00');
+            return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        function calcHST(plantDate) {
+            if (!plantDate) return 0;
+            const start = new Date(plantDate + 'T00:00:00');
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+            const diff = Math.floor((now - start) / (1000 * 60 * 60 * 24));
+            return diff >= 0 ? diff : 0;
+        }
+
+        function getBlockName(blockId) {
+            const b = db.blocks.find(x => x.id === blockId);
+            return b ? b.code : '-';
+        }
+
+        function getTengkulakName(id) {
+            const t = db.tengkulak.find(x => x.id === id);
+            return t ? t.name : 'Umum / Langsung';
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const bg = type === 'success' ? 'bg-tani-700 text-white' : type === 'error' ? 'bg-cabai-600 text-white' : 'bg-slate-800 text-white';
+            const icon = type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-info-circle';
+            el.className = `${bg} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 pointer-events-auto transform transition-all duration-300 translate-y-[-10px] opacity-0`;
+            el.innerHTML = `<i class="fa-solid ${icon}"></i><span>${msg}</span>`;
+            container.appendChild(el);
+            requestAnimationFrame(() => {
+                el.classList.remove('translate-y-[-10px]', 'opacity-0');
+            });
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-[-10px]');
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+
+        function openModal(title, bodyHtml) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-body').innerHTML = bodyHtml;
+            document.getElementById('modal-overlay').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.add('hidden');
+        }
+
+        function askConfirm(title, message, onYes) {
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-message').innerText = message;
+            confirmCallback = onYes;
+            document.getElementById('confirm-overlay').classList.remove('hidden');
+        }
+
+        function closeConfirm() {
+            document.getElementById('confirm-overlay').classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') confirmCallback();
+            closeConfirm();
+        });
+
+        // ==========================================
+        // 5. NAVIGASI & RENDER MENU
+        // ==========================================
+        function renderNavigation() {
+            // Desktop Sidebar
+            const dNav = document.getElementById('desktop-nav');
+            dNav.innerHTML = NAV_ITEMS.filter(i => i.id !== 'pengaturan').map(item => {
+                const active = currentPage === item.id;
+                return `
+                    <button onclick="navigateTo('${item.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${active ? 'bg-tani-50 text-tani-700 font-semibold shadow-xs border border-tani-100' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}">
+                        <i class="fa-solid ${item.icon} w-5 text-center ${active ? 'text-tani-600' : 'text-slate-400'}"></i>
+                        <span class="truncate">${item.label}</span>
+                    </button>
+                `;
+            }).join('');
+
+            // Mobile Bottom Nav active state
+            document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+                const id = btn.getAttribute('data-mobnav');
+                const isMoreActive = !['dashboard', 'blok', 'jadwal', 'jual'].includes(currentPage) && id === 'more';
+                const active = currentPage === id || isMoreActive;
+                btn.className = `mob-nav-btn flex flex-col items-center justify-center gap-1 transition ${active ? 'text-tani-600' : 'text-slate-500'}`;
+            });
+
+            // Mobile Header Subtitle
+            const curItem = NAV_ITEMS.find(i => i.id === currentPage);
+            document.getElementById('mobile-header-subtitle').innerText = curItem ? curItem.label : 'Dashboard';
+
+            // Mobile More Grid
+            const mGrid = document.getElementById('mobile-more-grid');
+            mGrid.innerHTML = NAV_ITEMS.map(item => {
+                const active = currentPage === item.id;
+                return `
+                    <button onclick="navigateTo('${item.id}'); closeMobileMoreMenu();" class="flex flex-col items-center gap-2 p-3 rounded-2xl border transition ${active ? 'bg-tani-50 border-tani-200 text-tani-800' : 'bg-slate-50/70 border-slate-100 text-slate-700 hover:bg-slate-100'}">
+                        <div class="w-10 h-10 rounded-xl bg-white shadow-xs flex items-center justify-center ${item.color}">
+                            <i class="fa-solid ${item.icon} text-lg"></i>
+                        </div>
+                        <span class="text-[11px] font-semibold text-center leading-tight">${item.label}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function openMobileMoreMenu() {
+            document.getElementById('mobile-more-drawer').classList.remove('hidden');
+        }
+
+        function closeMobileMoreMenu() {
+            document.getElementById('mobile-more-drawer').classList.add('hidden');
+        }
+
+        function navigateTo(pageId) {
+            currentPage = pageId;
+            renderNavigation();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            renderCurrentPage();
+        }
+
+        function renderCurrentPage() {
+            const container = document.getElementById('app-content');
+            switch (currentPage) {
+                case 'dashboard': renderDashboard(container); break;
+                case 'blok': renderBlokPage(container); break;
+                case 'jadwal': renderJadwalPage(container); break;
+                case 'jual': renderJualPage(container); break;
+                case 'tengkulak': renderTengkulakPage(container); break;
+                case 'beli': renderBeliPage(container); break;
+                case 'stok': renderStokPage(container); break;
+                case 'pengeluaran': renderPengeluaranPage(container); break;
+                case 'hutang': renderHutangPage(container); break;
+                case 'pengaturan': renderPengaturanPage(container); break;
+                default: renderDashboard(container);
+            }
+        }
+
+        // ==========================================
+        // 6. MODUL 1: DASHBOARD / RINGKASAN
+        // ==========================================
+        function renderDashboard(container) {
+            const totalPendapatan = db.sales.reduce((s, x) => s + Number(x.total || 0), 0);
+            const totalBeliPupuk = db.purchases.reduce((s, x) => s + Number(x.totalPrice || 0), 0);
+            const totalExpLain = db.expenses.reduce((s, x) => s + Number(x.amount || 0), 0);
+            const totalPengeluaran = totalBeliPupuk + totalExpLain;
+            const labaBersih = totalPendapatan - totalPengeluaran;
+
+            const totalPiutang = db.debts.filter(d => d.type === 'piutang' && d.status !== 'Lunas').reduce((s, d) => s + (d.total - d.paid), 0);
+            const totalHutang = db.debts.filter(d => d.type === 'hutang' && d.status !== 'Lunas').reduce((s, d) => s + (d.total - d.paid), 0);
+
+            const upcomingSchedules = db.schedules
+                .filter(s => s.status === 'Terjadwal')
+                .sort((a, b) => a.date.localeCompare(b.date))
+                .slice(0, 5);
+
+            const lowStocks = db.inventory.filter(i => Number(i.stock) <= Number(i.minStock));
+
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Ringkasan Pertanian</h2>
+                        <p class="text-sm text-slate-500">Pantau performa kebun cabai, jadwal perawatan, dan arus kas Anda.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="openJualModal()" class="px-4 py-2.5 bg-cabai-600 hover:bg-cabai-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-plus"></i> Catat Panen
+                        </button>
+                        <button onclick="openJadwalModal()" class="px-4 py-2.5 bg-tani-600 hover:bg-tani-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-calendar-plus"></i> Jadwal
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KARTU RINGKASAN -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold text-slate-500 uppercase">Pendapatan</span>
+                            <div class="w-8 h-8 rounded-lg bg-tani-50 text-tani-600 flex items-center justify-center"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                        </div>
+                        <p class="text-lg font-bold text-slate-900">${formatRp(totalPendapatan)}</p>
+                        <p class="text-[11px] text-tani-600 font-medium mt-1">${db.sales.length} transaksi jual</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold text-slate-500 uppercase">Pengeluaran</span>
+                            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-arrow-trend-down"></i></div>
+                        </div>
+                        <p class="text-lg font-bold text-slate-900">${formatRp(totalPengeluaran)}</p>
+                        <p class="text-[11px] text-slate-500 mt-1">Pupuk/Obat + Ops</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border ${labaBersih >= 0 ? 'border-tani-200 bg-tani-50/30' : 'border-cabai-200 bg-cabai-50/30'} shadow-xs">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold text-slate-600 uppercase">Laba / Rugi</span>
+                            <div class="w-8 h-8 rounded-lg ${labaBersih >= 0 ? 'bg-tani-600 text-white' : 'bg-cabai-600 text-white'} flex items-center justify-center"><i class="fa-solid fa-scale-balanced"></i></div>
+                        </div>
+                        <p class="text-lg font-bold ${labaBersih >= 0 ? 'text-tani-700' : 'text-cabai-700'}">${formatRp(labaBersih)}</p>
+                        <p class="text-[11px] font-medium mt-1 ${labaBersih >= 0 ? 'text-tani-600' : 'text-cabai-600'}">${labaBersih >= 0 ? 'Surplus / Untung' : 'Defisit / Rugi'}</p>
+                    </div>
+                    <div onclick="hutangTab='piutang'; navigateTo('hutang')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs hover:border-sky-300 transition">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold text-slate-500 uppercase">Piutang</span>
+                            <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+                        </div>
+                        <p class="text-lg font-bold text-slate-900">${formatRp(totalPiutang)}</p>
+                        <p class="text-[11px] text-sky-600 font-medium mt-1">Belum dibayar tengkulak</p>
+                    </div>
+                    <div onclick="hutangTab='hutang'; navigateTo('hutang')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs hover:border-rose-300 transition">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold text-slate-500 uppercase">Hutang</span>
+                            <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-file-invoice-dollar"></i></div>
+                        </div>
+                        <p class="text-lg font-bold text-slate-900">${formatRp(totalHutang)}</p>
+                        <p class="text-[11px] text-rose-600 font-medium mt-1">Kewajiban ke toko/pihak</p>
+                    </div>
+                </div>
+
+                <!-- GRAFIK & PERINGATAN STOK -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                    <!-- Grafik -->
+                    <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-bold text-slate-900">Pendapatan vs Pengeluaran</h3>
+                                <p class="text-xs text-slate-500">Perbandingan total finansial per blok lahan</p>
+                            </div>
+                        </div>
+                        <div class="relative h-64 w-full">
+                            <canvas id="financeChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Peringatan Stok Menipis -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Stok Menipis
+                            </h3>
+                            <button onclick="navigateTo('stok')" class="text-xs font-semibold text-tani-600 hover:underline">Lihat Semua</button>
+                        </div>
+                        <div class="space-y-3 flex-1">
+                            ${lowStocks.length === 0 ? `
+                                <div class="text-center py-8 text-slate-400">
+                                    <i class="fa-solid fa-circle-check text-3xl text-tani-500 mb-2"></i>
+                                    <p class="text-sm font-medium text-slate-600">Semua stok aman!</p>
+                                </div>
+                            ` : lowStocks.map(item => `
+                                <div class="p-3 rounded-xl border ${item.stock <= 0 ? 'bg-cabai-50 border-cabai-200' : 'bg-amber-50 border-amber-200'} flex items-center justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-semibold text-slate-800 truncate">${item.name}</p>
+                                        <p class="text-[11px] text-slate-600">Sisa: <strong class="text-cabai-700">${item.stock} ${item.unit}</strong> (Min: ${item.minStock})</p>
+                                    </div>
+                                    <button onclick="navigateTo('beli')" class="shrink-0 px-2.5 py-1.5 bg-white border border-amber-300 text-amber-800 rounded-lg text-xs font-semibold hover:bg-amber-100">Beli</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- JADWAL KOCOR & SPRAY TERDEKAT -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="font-bold text-slate-900">Jadwal Kocor & Spray Terdekat</h3>
+                            <p class="text-xs text-slate-500">Klik selesai untuk langsung menandai perawatan (dan memotong stok jika terhubung).</p>
+                        </div>
+                        <button onclick="navigateTo('jadwal')" class="text-xs font-semibold text-tani-600 hover:underline">Kelola Jadwal</button>
+                    </div>
+                    ${upcomingSchedules.length === 0 ? `
+                        <div class="text-center py-8 text-slate-400 text-sm">Tidak ada jadwal perawatan yang tertunda.</div>
+                    ` : `
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            ${upcomingSchedules.map(s => {
+                                const isToday = s.date === getTodayStr(0);
+                                return `
+                                <div class="p-4 rounded-xl border ${isToday ? 'border-tani-300 bg-tani-50/40' : 'border-slate-200'} flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 mb-1">
+                                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${s.type === 'Kocor' ? 'bg-sky-100 text-sky-700' : 'bg-purple-100 text-purple-700'}">${s.type}</span>
+                                            <span class="text-xs font-semibold ${isToday ? 'text-cabai-600' : 'text-slate-500'}">${isToday ? 'HARI INI' : formatDateID(s.date)}</span>
+                                        </div>
+                                        <p class="font-bold text-slate-800 text-sm truncate">${getBlockName(s.blockId)}</p>
+                                        <p class="text-xs text-slate-600 truncate">${s.itemName || '-'} • Dosis: ${s.dose || '-'}</p>
+                                    </div>
+                                    <button onclick="markScheduleDone('${s.id}')" class="shrink-0 px-3 py-2 bg-tani-600 hover:bg-tani-700 text-white rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-xs">
+                                        <i class="fa-solid fa-check"></i> Selesai
+                                    </button>
+                                </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `}
+                </div>
+            `;
+
+            // Render Chart.js
+            setTimeout(() => renderFinanceChart(), 50);
+        }
+
+        function renderFinanceChart() {
+            const canvas = document.getElementById('financeChart');
+            if (!canvas) return;
+            if (chartInstance) chartInstance.destroy();
+
+            const labels = db.blocks.map(b => b.code);
+            labels.push('Umum/Lain');
+
+            const revData = db.blocks.map(b => db.sales.filter(s => s.blockId === b.id).reduce((sum, x) => sum + Number(x.total || 0), 0));
+            revData.push(db.sales.filter(s => !s.blockId).reduce((sum, x) => sum + Number(x.total || 0), 0));
+
+            const expData = db.blocks.map(b => db.expenses.filter(e => e.blockId === b.id).reduce((sum, x) => sum + Number(x.amount || 0), 0));
+            const umumExp = db.expenses.filter(e => !e.blockId).reduce((sum, x) => sum + Number(x.amount || 0), 0)
+                + db.purchases.reduce((sum, x) => sum + Number(x.totalPrice || 0), 0);
+            expData.push(umumExp);
+
+            chartInstance = new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Pendapatan (Rp)', data: revData, backgroundColor: '#16a34a', borderRadius: 6 },
+                        { label: 'Pengeluaran (Rp)', data: expData, backgroundColor: '#ef4444', borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { font: { family: 'Inter', size: 12 } } }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: v => 'Rp ' + (v / 1000000).toFixed(1) + 'jt'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // 7. MODUL 2: PER BLOK (MANAJEMEN LAHAN)
+        // ==========================================
+        function renderBlokPage(container) {
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Manajemen Lahan (Per Blok)</h2>
+                        <p class="text-sm text-slate-500">Pantau umur tanaman (HST), jumlah batang, total panen, dan biaya per blok.</p>
+                    </div>
+                    <button onclick="openBlokModal()" class="px-4 py-2.5 bg-tani-600 hover:bg-tani-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
+                        <i class="fa-solid fa-plus"></i> Tambah Blok
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    ${db.blocks.length === 0 ? `<div class="col-span-full text-center py-12 bg-white rounded-2xl border border-dashed border-slate-300 text-slate-500">Belum ada data blok lahan. Klik "Tambah Blok".</div>` :
+                    db.blocks.map(b => {
+                        const hst = calcHST(b.plantDate);
+                        const totalKg = db.sales.filter(s => s.blockId === b.id).reduce((sum, x) => sum + Number(x.weight || 0), 0);
+                        const totalRev = db.sales.filter(s => s.blockId === b.id).reduce((sum, x) => sum + Number(x.total || 0), 0);
+                        const totalCost = db.expenses.filter(e => e.blockId === b.id).reduce((sum, x) => sum + Number(x.amount || 0), 0);
+                        const statusColor = {
+                            'Persiapan': 'bg-slate-100 text-slate-700',
+                            'Vegetatif': 'bg-emerald-100 text-emerald-700',
+                            'Generatif': 'bg-amber-100 text-amber-700',
+                            'Panen': 'bg-cabai-100 text-cabai-700',
+                            'Istirahat': 'bg-sky-100 text-sky-700'
+                        }[b.status] || 'bg-slate-100 text-slate-700';
+
+                        return `
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
+                            <div class="p-5 flex-1">
+                                <div class="flex items-start justify-between gap-2 mb-3">
+                                    <div>
+                                        <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusColor} mb-1.5">${b.status}</span>
+                                        <h3 class="font-bold text-lg text-slate-900">${b.code}</h3>
+                                        <p class="text-xs text-slate-500">${b.variety}</p>
+                                    </div>
+                                    <div class="text-right bg-tani-50 px-3 py-1.5 rounded-xl border border-tani-100">
+                                        <p class="text-[10px] font-semibold text-tani-600 uppercase">Umur</p>
+                                        <p class="text-base font-extrabold text-tani-800">${hst} HST</p>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2.5 text-xs mb-4 bg-slate-50 p-3 rounded-xl">
+                                    <div><span class="text-slate-400">Populasi:</span><br><strong class="text-slate-800">${Number(b.plants).toLocaleString('id-ID')} Batang</strong></div>
+                                    <div><span class="text-slate-400">Tgl Tanam:</span><br><strong class="text-slate-800">${formatDateID(b.plantDate)}</strong></div>
+                                    <div><span class="text-slate-400">Total Panen:</span><br><strong class="text-tani-700">${totalKg} Kg</strong></div>
+                                    <div><span class="text-slate-400">Omzet Jual:</span><br><strong class="text-tani-700">${formatRp(totalRev)}</strong></div>
+                                </div>
+
+                                <div class="text-xs text-slate-500 mb-2">Biaya Langsung Blok: <strong class="text-cabai-600">${formatRp(totalCost)}</strong></div>
+                                ${b.notes ? `<p class="text-xs text-slate-500 italic bg-slate-50/50 p-2 rounded-lg border border-slate-100">"${b.notes}"</p>` : ''}
+                            </div>
+                            <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+                                <button onclick="openBlokModal('${b.id}')" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100"><i class="fa-solid fa-pen mr-1"></i> Edit</button>
+                                <button onclick="deleteBlok('${b.id}')" class="px-3 py-1.5 text-xs font-semibold text-cabai-600 bg-white border border-cabai-200 rounded-lg hover:bg-cabai-50"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function openBlokModal(id = null) {
+            const b = id ? db.blocks.find(x => x.id === id) : { code: '', variety: '', plants: 1000, plantDate: getTodayStr(0), status: 'Vegetatif', notes: '' };
+            const html = `
+                <form onsubmit="saveBlok(event, '${id || ''}')" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kode / Nama Blok *</label>
+                        <input name="code" value="${b.code}" required placeholder="Contoh: Blok D - Selatan" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tani-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Varietas Cabai *</label>
+                        <input name="variety" value="${b.variety}" required placeholder="Contoh: Rawit Ori 212 / CMK Lado" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tani-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Batang *</label>
+                            <input type="number" name="plants" value="${b.plants}" required min="1" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tani-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Tanam *</label>
+                            <input type="date" name="plantDate" value="${b.plantDate}" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tani-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Status Tanaman</label>
+                        <select name="status" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tani-500">
+                            ${['Persiapan', 'Vegetatif', 'Generatif', 'Panen', 'Istirahat'].map(s => `<option value="${s}" ${b.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan</label>
+                        <textarea name="notes" rows="2" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tani-500">${b.notes || ''}</textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200">Batal</button>
+                        <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-tani-600 rounded-xl hover:bg-tani-700 shadow-sm">Simpan Blok</button>
+                    </div>
+                </form>
+            `;
+            openModal(id ? 'Edit Blok Lahan' : 'Tambah Blok Lahan', html);
+        }
+
+        function saveBlok(e, id) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const data = {
+                id: id || genId('blk'),
+                code: fd.get('code').trim(),
+                variety: fd.get('variety').trim(),
+                plants: Number(fd.get('plants')),
+                plantDate: fd.get('plantDate'),
+                status: fd.get('status'),
+                notes: fd.get('notes').trim()
+            };
+            if (id) {
+                const idx = db.blocks.findIndex(x => x.id === id);
+                if (idx >= 0) db.blocks[idx] = data;
+                showToast('Blok berhasil diperbarui');
+            } else {
+                db.blocks.push(data);
+                showToast('Blok baru ditambahkan');
+            }
+            saveDB(); closeModal(); renderCurrentPage();
+        }
+
+        function deleteBlok(id) {
+            askConfirm('Hapus Blok?', 'Data blok ini akan dihapus permanen.', () => {
+                db.blocks = db.blocks.filter(x => x.id !== id);
+                saveDB(); showToast('Blok dihapus', 'info'); renderCurrentPage();
+            });
+        }
+
+        // ==========================================
+        // 8. MODUL 3: JADWAL KOCOR & SPRAY
+        // ==========================================
+        function renderJadwalPage(container) {
+            const list = [...db.schedules].sort((a, b) => a.date.localeCompare(b.date));
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Jadwal Kocor & Spray</h2>
+                        <p class="text-sm text-slate-500">Atur jadwal perawatan tanaman dan otomatis kurangi stok saat ditandai selesai.</p>
+                    </div>
+                    <button onclick="openJadwalModal()" class="px-4 py-2.5 bg-tani-600 hover:bg-tani-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
+                        <i class="fa-solid fa-plus"></i> Tambah Jadwal
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-xs uppercase text-slate-500 font-semibold border-b border-slate-200">
+                                <tr>
+                                    <th class="px-4 py-3.5">Tanggal</th>
+                                    <th class="px-4 py-3.5">Blok</th>
+                                    <th class="px-4 py-3.5">Jenis</th>
+                                    <th class="px-4 py-3.5">Bahan & Dosis</th>
+                                    <th class="px-4 py-3.5">Status</th>
+                                    <th class="px-4 py-3.5 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${list.length === 0 ? `<tr><td colspan="6" class="text-center py-8 text-slate-400">Belum ada jadwal perawatan.</td></tr>` :
+                                list.map(s => `
+                                    <tr class="hover:bg-slate-50/70">
+                                        <td class="px-4 py-3 font-medium whitespace-nowrap">${formatDateID(s.date)}</td>
+                                        <td class="px-4 py-3 font-semibold text-slate-800">${getBlockName(s.blockId)}</td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${s.type === 'Kocor' ? 'bg-sky-100 text-sky-700' : 'bg-purple-100 text-purple-700'}">${s.type}</span>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <div class="font-medium text-slate-800">${s.itemName || '-'}</div>
+                                            <div class="text-xs text-slate-500">Dosis: ${s.dose || '-'} ${s.qtyUsed ? `• Pakai: ${s.qtyUsed}` : ''}</div>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${s.status === 'Selesai' ? 'bg-tani-100 text-tani-700' : 'bg-amber-100 text-amber-700'}">${s.status}</span>
+                                        </td>
+                                        <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                                            ${s.status === 'Terjadwal' ? `<button onclick="markScheduleDone('${s.id}')" class="px-2.5 py-1.5 bg-tani-600 text-white rounded-lg text-xs font-semibold hover:bg-tani-700"><i class="fa-solid fa-check mr-1"></i> Selesai</button>` : ''}
+                                            <button onclick="openJadwalModal('${s.id}')" class="p-1.5 text-slate-500 hover:text-tani-600"><i class="fa-solid fa-pen"></i></button>
+                                            <button onclick="deleteJadwal('${s.id}')" class="p-1.5 text-slate-400 hover:text-cabai-600"><i class="fa-solid fa-trash"></i></button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openJadwalModal(id = null) {
+            const s = id ? db.schedules.find(x => x.id === id) : { blockId: db.blocks[0]?.id || '', type: 'Kocor', date: getTodayStr(0), invId: '', itemName: '', dose: '', qtyUsed: '', status: 'Terjadwal', notes: '' };
+            const html = `
+                <form onsubmit="saveJadwal(event, '${id || ''}')" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Blok *</label>
+                            <select name="blockId" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tani-500">
+                                ${db.blocks.map(b => `<option value="${b.id}" ${s.blockId === b.id ? 'selected' : ''}>${b.code}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Perawatan *</label>
+                            <select name="type" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tani-500">
+                                <option value="Kocor" ${s.type === 'Kocor' ? 'selected' : ''}>Kocor</option>
+                                <option value="Spray" ${s.type === 'Spray' ? 'selected' : ''}>Spray (Semprot)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal *</label>
+                            <input type="date" name="date" value="${s.date}" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tani-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+                            <select name="status" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tani-500">
+                                <option value="Terjadwal" ${s.status === 'Terjadwal' ? 'selected' : ''}>Terjadwal</option>
+                                <option value="Selesai" ${s.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Ambil dari Stok (Opsional - potong stok otomatis saat selesai)</label>
+                        <select name="invId" onchange="const opt=this.options[this.selectedIndex]; if(opt.dataset.name) this.form.itemName.value=opt.dataset.name;" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tani-500">
+                            <option value="">-- Tidak terhubung stok --</option>
+                            ${db.inventory.map(i => `<option value="${i.id}" data-name="${i.name}" ${s.invId === i.id ? 'selected' : ''}>${i.name} (Sisa: ${i.stock} ${i.unit})</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Bahan / Pupuk / Obat</label>
+                        <input name="itemName" value="${s.itemName || ''}" placeholder="Contoh: NPK Mutiara + KNO3" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tani-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Dosis</label>
+                            <input name="dose" value="${s.dose || ''}" placeholder="Contoh: 2 ml / liter" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tani-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Pakai (angka)</label>
+                            <input type="number" step="0.1" name="qtyUsed" value="${s.qtyUsed || ''}" placeholder="Sesuai satuan stok" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tani-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan</label>
+                        <textarea name="notes" rows="2" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-tani-500">${s.notes || ''}</textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 rounded-xl">Batal</button>
+                        <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-tani-600 rounded-xl hover:bg-tani-700">Simpan Jadwal</button>
+                    </div>
+                </form>
+            `;
+            openModal(id ? 'Edit Jadwal' : 'Tambah Jadwal Perawatan', html);
+        }
+
+        function saveJadwal(e, id) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const data = {
+                id: id || genId('sch'),
+                blockId: fd.get('blockId'),
+                type: fd.get('type'),
+                date: fd.get('date'),
+                invId: fd.get('invId'),
+                itemName: fd.get('itemName').trim(),
+                dose: fd.get('dose').trim(),
+                qtyUsed: Number(fd.get('qtyUsed')) || 0,
+                status: fd.get('status'),
+                notes: fd.get('notes').trim()
+            };
+            if (id) {
+                const idx = db.schedules.findIndex(x => x.id === id);
+                if (idx >= 0) db.schedules[idx] = data;
+                showToast('Jadwal diperbarui');
+            } else {
+                db.schedules.push(data);
+                showToast('Jadwal baru ditambahkan');
+            }
+            saveDB(); closeModal(); renderCurrentPage();
+        }
+
+        function markScheduleDone(id) {
+            const s = db.schedules.find(x => x.id === id);
+            if (!s) return;
+            s.status = 'Selesai';
+            if (s.invId && s.qtyUsed > 0) {
+                const inv = db.inventory.find(i => i.id === s.invId);
+                if (inv) {
+                    inv.stock = Math.max(0, Number(inv.stock) - Number(s.qtyUsed));
+                    showToast(`Jadwal selesai & stok ${inv.name} dikurangi ${s.qtyUsed} ${inv.unit}`);
+                } else {
+                    showToast('Jadwal ditandai selesai');
+                }
+            } else {
+                showToast('Jadwal ditandai selesai');
+            }
+            saveDB(); renderCurrentPage();
+        }
+
+        function deleteJadwal(id) {
+            askConfirm('Hapus Jadwal?', 'Jadwal ini akan dihapus.', () => {
+                db.schedules = db.schedules.filter(x => x.id !== id);
+                saveDB(); showToast('Jadwal dihapus', 'info'); renderCurrentPage();
+            });
+        }
+
+        // ==========================================
+        // 9. MODUL 4: JUAL CABAI (PENJUALAN & PANEN)
+        // ==========================================
+        function renderJualPage(container) {
+            const totalKg = db.sales.reduce((s, x) => s + Number(x.weight || 0), 0);
+            const totalRp = db.sales.reduce((s, x) => s + Number(x.total || 0), 0);
+            const avgPrice = totalKg > 0 ? Math.round(totalRp / totalKg) : 0;
+
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Jual Cabai (Panen & Penjualan)</h2>
+                        <p class="text-sm text-slate-500">Catat hasil panen. Status Belum Lunas otomatis masuk ke Piutang.</p>
+                    </div>
+                    <button onclick="openJualModal()" class="px-4 py-2.5 bg-cabai-600 hover:bg-cabai-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
+                        <i class="fa-solid fa-plus"></i> Catat Penjualan
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <p class="text-xs font-semibold text-slate-500 uppercase">Total Panen</p>
+                        <p class="text-xl font-bold text-tani-700 mt-1">${totalKg.toLocaleString('id-ID')} Kg</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <p class="text-xs font-semibold text-slate-500 uppercase">Total Nilai Jual</p>
+                        <p class="text-xl font-bold text-slate-900 mt-1">${formatRp(totalRp)}</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <p class="text-xs font-semibold text-slate-500 uppercase">Rata-rata Harga / Kg</p>
+                        <p class="text-xl font-bold text-cabai-600 mt-1">${formatRp(avgPrice)}</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-xs uppercase text-slate-500 font-semibold border-b border-slate-200">
+                                <tr>
+                                    <th class="px-4 py-3.5">Tanggal</th>
+                                    <th class="px-4 py-3.5">Blok</th>
+                                    <th class="px-4 py-3.5">Tengkulak</th>
+                                    <th class="px-4 py-3.5">Berat</th>
+                                    <th class="px-4 py-3.5">Harga/Kg</th>
+                                    <th class="px-4 py-3.5">Total</th>
+                                    <th class="px-4 py-3.5">Status</th>
+                                    <th class="px-4 py-3.5 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${db.sales.length === 0 ? `<tr><td colspan="8" class="text-center py-8 text-slate-400">Belum ada data penjualan cabai.</td></tr>` :
+                                [...db.sales].sort((a, b) => b.date.localeCompare(a.date)).map(s => `
+                                    <tr class="hover:bg-slate-50/70">
+                                        <td class="px-4 py-3 whitespace-nowrap">${formatDateID(s.date)}</td>
+                                        <td class="px-4 py-3 font-medium">${getBlockName(s.blockId)}</td>
+                                        <td class="px-4 py-3">${getTengkulakName(s.tengkulakId)}</td>
+                                        <td class="px-4 py-3 font-bold text-slate-800">${s.weight} kg</td>
+                                        <td class="px-4 py-3">${formatRp(s.pricePerKg)}</td>
+                                        <td class="px-4 py-3 font-bold text-tani-700">${formatRp(s.total)}</td>
+                                        <td class="px-4 py-3">
+                                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${s.payStatus === 'Lunas' ? 'bg-tani-100 text-tani-700' : 'bg-rose-100 text-rose-700'}">${s.payStatus}</span>
+                                        </td>
+                                        <td class="px-4 py-3 text-right">
+                                            <button onclick="deleteJual('${s.id}')" class="p-1.5 text-slate-400 hover:text-cabai-600"><i class="fa-solid fa-trash"></i></button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openJualModal() {
+            const html = `
+                <form onsubmit="saveJual(event)" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal *</label>
+                            <input type="date" name="date" value="${getTodayStr(0)}" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Blok Lahan *</label>
+                            <select name="blockId" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                                ${db.blocks.map(b => `<option value="${b.id}">${b.code}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tengkulak / Pembeli</label>
+                            <select name="tengkulakId" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                                <option value="">-- Pembeli Umum --</option>
+                                ${db.tengkulak.map(t => `<option value="${t.id}">${t.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Grade / Kualitas</label>
+                            <input name="grade" placeholder="Grade A / Super / Campur" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Berat (Kg) *</label>
+                            <input type="number" step="0.1" name="weight" id="jual-kg" oninput="calcJualTotal()" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Harga per Kg (Rp) *</label>
+                            <input type="number" name="pricePerKg" id="jual-harga" oninput="calcJualTotal()" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                        </div>
+                    </div>
+                    <div class="p-3 bg-tani-50 border border-tani-100 rounded-xl flex justify-between items-center">
+                        <span class="text-xs font-semibold text-tani-700">Total Otomatis:</span>
+                        <span id="jual-total-preview" class="text-lg font-extrabold text-tani-800">Rp 0</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Status Pembayaran</label>
+                        <select name="payStatus" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                            <option value="Lunas">Lunas</option>
+                            <option value="Belum Lunas">Belum Lunas (Masuk Piutang)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan</label>
+                        <input name="notes" placeholder="Contoh: Petikan ke-5" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 rounded-xl">Batal</button>
+                        <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-cabai-600 rounded-xl hover:bg-cabai-700">Simpan Penjualan</button>
+                    </div>
+                </form>
+            `;
+            openModal('Catat Penjualan Cabai', html);
+        }
+
+        function calcJualTotal() {
+            const kg = Number(document.getElementById('jual-kg')?.value) || 0;
+            const hr = Number(document.getElementById('jual-harga')?.value) || 0;
+            document.getElementById('jual-total-preview').innerText = formatRp(kg * hr);
+        }
+
+        function saveJual(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const weight = Number(fd.get('weight'));
+            const pricePerKg = Number(fd.get('pricePerKg'));
+            const total = Math.round(weight * pricePerKg);
+            const payStatus = fd.get('payStatus');
+            const tengkulakId = fd.get('tengkulakId');
+            const id = genId('sl');
+
+            db.sales.push({
+                id,
+                date: fd.get('date'),
+                blockId: fd.get('blockId'),
+                tengkulakId,
+                grade: fd.get('grade').trim(),
+                weight,
+                pricePerKg,
+                total,
+                payStatus,
+                notes: fd.get('notes').trim()
+            });
+
+            if (payStatus === 'Belum Lunas') {
+                db.debts.push({
+                    id: genId('dbt'),
+                    type: 'piutang',
+                    party: getTengkulakName(tengkulakId),
+                    date: fd.get('date'),
+                    dueDate: getTodayStr(7),
+                    total,
+                    paid: 0,
+                    status: 'Belum Lunas',
+                    notes: `Otomatis dari Jual Cabai (${weight} kg)`,
+                    refId: id
+                });
+                showToast('Penjualan & Piutang otomatis tercatat!');
+            } else {
+                showToast('Penjualan cabai berhasil disimpan!');
+            }
+            saveDB(); closeModal(); renderCurrentPage();
+        }
+
+        function deleteJual(id) {
+            askConfirm('Hapus Transaksi?', 'Transaksi penjualan ini akan dihapus.', () => {
+                db.sales = db.sales.filter(x => x.id !== id);
+                saveDB(); showToast('Data dihapus', 'info'); renderCurrentPage();
+            });
+        }
+
+        // ==========================================
+        // 10. MODUL 5: TENGKULAK
+        // ==========================================
+        function renderTengkulakPage(container) {
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Daftar Tengkulak / Pembeli</h2>
+                        <p class="text-sm text-slate-500">Rekap total pembelian (kg), omzet, dan sisa piutang tiap tengkulak.</p>
+                    </div>
+                    <button onclick="openTengkulakModal()" class="px-4 py-2.5 bg-tani-600 hover:bg-tani-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
+                        <i class="fa-solid fa-plus"></i> Tambah Tengkulak
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    ${db.tengkulak.map(t => {
+                        const mySales = db.sales.filter(s => s.tengkulakId === t.id);
+                        const totalKg = mySales.reduce((s, x) => s + Number(x.weight || 0), 0);
+                        const totalVal = mySales.reduce((s, x) => s + Number(x.total || 0), 0);
+                        const sisaPiutang = db.debts.filter(d => d.type === 'piutang' && d.party === t.name && d.status !== 'Lunas').reduce((s, d) => s + (d.total - d.paid), 0);
+                        const waNumber = (t.phone || '').replace(/[^0-9]/g, '').replace(/^0/, '62');
+
+                        return `
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col">
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                                <div>
+                                    <h3 class="font-bold text-slate-900 text-base">${t.name}</h3>
+                                    <p class="text-xs text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i>${t.address || '-'}</p>
+                                </div>
+                                ${waNumber ? `<a href="https://wa.me/${waNumber}" target="_blank" class="w-9 h-9 rounded-xl bg-green-500 text-white flex items-center justify-center hover:bg-green-600 transition shrink-0" title="Hubungi WhatsApp"><i class="fa-brands fa-whatsapp text-lg"></i></a>` : ''}
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl mb-3">
+                                <div><span class="text-slate-400">Total Beli:</span><br><strong class="text-slate-800">${totalKg} Kg</strong></div>
+                                <div><span class="text-slate-400">Nilai Transaksi:</span><br><strong class="text-tani-700">${formatRp(totalVal)}</strong></div>
+                            </div>
+                            <div class="flex items-center justify-between text-xs mb-4">
+                                <span class="text-slate-500">Sisa Piutang:</span>
+                                <strong class="${sisaPiutang > 0 ? 'text-rose-600' : 'text-tani-600'}">${formatRp(sisaPiutang)}</strong>
+                            </div>
+                            <div class="mt-auto flex justify-end gap-2 pt-3 border-t border-slate-100">
+                                <button onclick="openTengkulakModal('${t.id}')" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200">Edit</button>
+                                <button onclick="deleteTengkulak('${t.id}')" class="px-3 py-1.5 text-xs font-semibold text-cabai-600 bg-cabai-50 rounded-lg hover:bg-cabai-100"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function openTengkulakModal(id = null) {
+            const t = id ? db.tengkulak.find(x => x.id === id) : { name: '', phone: '', address: '', notes: '' };
+            const html = `
+                <form onsubmit="saveTengkulak(event, '${id || ''}')" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Tengkulak / Pembeli *</label>
+                        <input name="name" value="${t.name}" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">No. HP / WhatsApp</label>
+                        <input name="phone" value="${t.phone || ''}" placeholder="0812xxxxxxxx" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat / Lokasi</label>
+                        <input name="address" value="${t.address || ''}" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan</label>
+                        <textarea name="notes" rows="2" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">${t.notes || ''}</textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 rounded-xl">Batal</button>
+                        <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-tani-600 rounded-xl">Simpan</button>
+                    </div>
+                </form>
+            `;
+            openModal(id ? 'Edit Tengkulak' : 'Tambah Tengkulak', html);
+        }
+
+        function saveTengkulak(e, id) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const data = { id: id || genId('tkg'), name: fd.get('name').trim(), phone: fd.get('phone').trim(), address: fd.get('address').trim(), notes: fd.get('notes').trim() };
+            if (id) {
+                const idx = db.tengkulak.findIndex(x => x.id === id);
+                if (idx >= 0) db.tengkulak[idx] = data;
+                showToast('Tengkulak diperbarui');
+            } else {
+                db.tengkulak.push(data);
+                showToast('Tengkulak ditambahkan');
+            }
+            saveDB(); closeModal(); renderCurrentPage();
+        }
+
+        function deleteTengkulak(id) {
+            askConfirm('Hapus Tengkulak?', 'Data tengkulak ini akan dihapus.', () => {
+                db.tengkulak = db.tengkulak.filter(x => x.id !== id);
+                saveDB(); showToast('Tengkulak dihapus', 'info'); renderCurrentPage();
+            });
+        }
+
+        // ==========================================
+        // 11. MODUL 6: BELI PUPUK & OBAT
+        // ==========================================
+        function renderBeliPage(container) {
+            const total = db.purchases.reduce((s, x) => s + Number(x.totalPrice || 0), 0);
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Beli Pupuk & Obat</h2>
+                        <p class="text-sm text-slate-500">Otomatis menambah jumlah ke Stok. Status Hutang otomatis masuk ke Hutang & Piutang.</p>
+                    </div>
+                    <button onclick="openBeliModal()" class="px-4 py-2.5 bg-tani-600 hover:bg-tani-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
+                        <i class="fa-solid fa-plus"></i> Catat Pembelian
+                    </button>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs mb-6 flex justify-between items-center">
+                    <span class="text-sm font-semibold text-slate-600">Total Pembelian Pupuk & Obat</span>
+                    <span class="text-xl font-bold text-amber-600">${formatRp(total)}</span>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-xs uppercase text-slate-500 font-semibold border-b border-slate-200">
+                                <tr>
+                                    <th class="px-4 py-3.5">Tanggal</th>
+                                    <th class="px-4 py-3.5">Barang & Kategori</th>
+                                    <th class="px-4 py-3.5">Jumlah</th>
+                                    <th class="px-4 py-3.5">Harga Total</th>
+                                    <th class="px-4 py-3.5">Supplier</th>
+                                    <th class="px-4 py-3.5">Status</th>
+                                    <th class="px-4 py-3.5 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${[...db.purchases].sort((a, b) => b.date.localeCompare(a.date)).map(p => `
+                                    <tr class="hover:bg-slate-50/70">
+                                        <td class="px-4 py-3 whitespace-nowrap">${formatDateID(p.date)}</td>
+                                        <td class="px-4 py-3"><div class="font-semibold text-slate-800">${p.itemName}</div><div class="text-xs text-slate-500">${p.category}</div></td>
+                                        <td class="px-4 py-3 font-medium">${p.qty} ${p.unit}</td>
+                                        <td class="px-4 py-3 font-bold text-slate-900">${formatRp(p.totalPrice)}</td>
+                                        <td class="px-4 py-3 text-slate-600">${p.supplier || '-'}</td>
+                                        <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${p.payStatus === 'Lunas' ? 'bg-tani-100 text-tani-700' : 'bg-rose-100 text-rose-700'}">${p.payStatus}</span></td>
+                                        <td class="px-4 py-3 text-right">
+                                            <button onclick="deleteBeli('${p.id}')" class="p-1.5 text-slate-400 hover:text-cabai-600"><i class="fa-solid fa-trash"></i></button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openBeliModal() {
+            const html = `
+                <form onsubmit="saveBeli(event)" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal *</label>
+                            <input type="date" name="date" value="${getTodayStr(0)}" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
+                            <select name="category" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                                ${['Pupuk', 'Insektisida', 'Fungisida', 'Herbisida', 'ZPT & Nutrisi', 'Perekat'].map(c => `<option value="${c}">${c}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Barang *</label>
+                        <input name="itemName" list="inv-datalist" required placeholder="Ketik atau pilih barang..." class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                        <datalist id="inv-datalist">${db.inventory.map(i => `<option value="${i.name}">`).join('')}</datalist>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah *</label>
+                            <input type="number" step="0.1" name="qty" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Satuan</label>
+                            <select name="unit" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                                ${['kg', 'gr', 'liter', 'ml', 'botol', 'karung'].map(u => `<option value="${u}">${u}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Harga Total (Rp) *</label>
+                            <input type="number" name="totalPrice" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Status Bayar</label>
+                            <select name="payStatus" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                                <option value="Lunas">Lunas</option>
+                                <option value="Hutang">Hutang (Masuk Daftar Hutang)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Supplier / Toko</label>
+                        <input name="supplier" placeholder="Contoh: Toko Tani Subur" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 rounded-xl">Batal</button>
+                        <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-tani-600 rounded-xl">Simpan Pembelian</button>
+                    </div>
+                </form>
+            `;
+            openModal('Catat Pembelian Pupuk & Obat', html);
+        }
+
+        function saveBeli(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const itemName = fd.get('itemName').trim();
+            const category = fd.get('category');
+            const qty = Number(fd.get('qty'));
+            const unit = fd.get('unit');
+            const totalPrice = Number(fd.get('totalPrice'));
+            const supplier = fd.get('supplier').trim() || 'Toko Pertanian';
+            const payStatus = fd.get('payStatus');
+            const id = genId('pur');
+
+            // Update / tambah ke Stok
+            let inv = db.inventory.find(i => i.name.toLowerCase() === itemName.toLowerCase());
+            if (inv) {
+                inv.stock = Number(inv.stock) + qty;
+            } else {
+                inv = { id: genId('inv'), name: itemName, category, stock: qty, unit, minStock: Math.max(1, Math.round(qty * 0.2)) };
+                db.inventory.push(inv);
+            }
+
+            db.purchases.push({ id, date: fd.get('date'), invId: inv.id, itemName, category, qty, unit, totalPrice, supplier, payStatus });
+
+            if (payStatus === 'Hutang') {
+                db.debts.push({
+                    id: genId('dbt'),
+                    type: 'hutang',
+                    party: supplier,
+                    date: fd.get('date'),
+                    dueDate: getTodayStr(30),
+                    total: totalPrice,
+                    paid: 0,
+                    status: 'Belum Lunas',
+                    notes: `Otomatis dari Beli ${itemName}`,
+                    refId: id
+                });
+                showToast('Pembelian, Stok & Hutang otomatis tercatat!');
+            } else {
+                showToast('Pembelian disimpan & Stok bertambah!');
+            }
+            saveDB(); closeModal(); renderCurrentPage();
+        }
+
+        function deleteBeli(id) {
+            askConfirm('Hapus Pembelian?', 'Catatan pembelian ini akan dihapus (stok tidak diubah otomatis).', () => {
+                db.purchases = db.purchases.filter(x => x.id !== id);
+                saveDB(); showToast('Data dihapus', 'info'); renderCurrentPage();
+            });
+        }
+
+        // ==========================================
+        // 12. MODUL 7: STOK PUPUK & OBAT
+        // ==========================================
+        function renderStokPage(container) {
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Stok Pupuk & Obat</h2>
+                        <p class="text-sm text-slate-500">Indikator otomatis menyala kuning/merah jika stok di bawah batas minimum.</p>
+                    </div>
+                    <button onclick="openStokModal()" class="px-4 py-2.5 bg-tani-600 hover:bg-tani-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
+                        <i class="fa-solid fa-plus"></i> Tambah Item Manual
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    ${db.inventory.map(item => {
+                        const isLow = Number(item.stock) <= Number(item.minStock);
+                        return `
+                        <div class="bg-white p-5 rounded-2xl border ${isLow ? 'border-amber-300 bg-amber-50/30' : 'border-slate-200/80'} shadow-xs flex flex-col">
+                            <div class="flex justify-between items-start gap-2 mb-3">
+                                <div>
+                                    <span class="text-[11px] font-bold uppercase text-slate-500">${item.category}</span>
+                                    <h3 class="font-bold text-slate-900">${item.name}</h3>
+                                </div>
+                                ${isLow ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cabai-100 text-cabai-700">MENIPIS</span>` : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-tani-100 text-tani-700">AMAN</span>`}
+                            </div>
+                            <div class="flex items-baseline gap-1.5 mb-4">
+                                <span class="text-2xl font-extrabold ${isLow ? 'text-cabai-600' : 'text-tani-700'}">${item.stock}</span>
+                                <span class="text-sm font-semibold text-slate-600">${item.unit}</span>
+                                <span class="text-xs text-slate-400 ml-auto">Min: ${item.minStock} ${item.unit}</span>
+                            </div>
+                            <div class="flex gap-2 mt-auto">
+                                <button onclick="adjustStok('${item.id}', 1)" class="flex-1 py-2 bg-tani-50 text-tani-700 border border-tani-200 rounded-xl text-xs font-bold hover:bg-tani-100">+ Tambah</button>
+                                <button onclick="adjustStok('${item.id}', -1)" class="flex-1 py-2 bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold hover:bg-slate-100">- Pakai</button>
+                            </div>
+                        </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function adjustStok(id, dir) {
+            const item = db.inventory.find(i => i.id === id);
+            if (!item) return;
+            const html = `
+                <form onsubmit="applyAdjustStok(event, '${id}', ${dir})" class="space-y-4">
+                    <p class="text-sm text-slate-600">Barang: <strong>${item.name}</strong> (Stok saat ini: ${item.stock} ${item.unit})</p>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah ${dir > 0 ? 'Penambahan' : 'Pemakaian'} (${item.unit})</label>
+                        <input type="number" step="0.1" name="qty" required min="0.1" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm text-slate-600 bg-slate-100 rounded-xl">Batal</button>
+                        <button type="submit" class="px-4 py-2 text-sm font-semibold text-white ${dir > 0 ? 'bg-tani-600' : 'bg-cabai-600'} rounded-xl">Simpan</button>
+                    </div>
+                </form>
+            `;
+            openModal(dir > 0 ? 'Tambah / Koreksi Stok' : 'Kurangi Stok (Pemakaian)', html);
+        }
+
+        function applyAdjustStok(e, id, dir) {
+            e.preventDefault();
+            const qty = Number(new FormData(e.target).get('qty')) || 0;
+            const item = db.inventory.find(i => i.id === id);
+            if (item) {
+                item.stock = Math.max(0, Number((Number(item.stock) + (qty * dir)).toFixed(2)));
+                saveDB(); showToast('Stok berhasil diperbarui');
+            }
+            closeModal(); renderCurrentPage();
+        }
+
+        function openStokModal() {
+            const html = `
+                <form onsubmit="saveStokManual(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Barang *</label>
+                        <input name="name" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
+                            <select name="category" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                                ${['Pupuk', 'Insektisida', 'Fungisida', 'Herbisida', 'ZPT & Nutrisi', 'Perekat'].map(c => `<option value="${c}">${c}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Satuan</label>
+                            <select name="unit" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                                ${['kg', 'gr', 'liter', 'ml', 'botol', 'karung'].map(u => `<option value="${u}">${u}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Stok Awal *</label>
+                            <input type="number" step="0.1" name="stock" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Batas Minimum</label>
+                            <input type="number" step="0.1" name="minStock" value="5" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm text-slate-600 bg-slate-100 rounded-xl">Batal</button>
+                        <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-tani-600 rounded-xl">Simpan</button>
+                    </div>
+                </form>
+            `;
+            openModal('Tambah Item Stok', html);
+        }
+
+        function saveStokManual(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            db.inventory.push({
+                id: genId('inv'),
+                name: fd.get('name').trim(),
+                category: fd.get('category'),
+                stock: Number(fd.get('stock')),
+                unit: fd.get('unit'),
+                minStock: Number(fd.get('minStock')) || 0
+            });
+            saveDB(); closeModal(); showToast('Item stok ditambahkan'); renderCurrentPage();
+        }
+
+        // ==========================================
+        // 13. MODUL 8: PENGELUARAN LAINNYA
+        // ==========================================
+        function renderPengeluaranPage(container) {
+            const total = db.expenses.reduce((s, x) => s + Number(x.amount || 0), 0);
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Pengeluaran Lainnya</h2>
+                        <p class="text-sm text-slate-500">Biaya operasional di luar pupuk & obat (tenaga kerja, BBM, mulsa, dll).</p>
+                    </div>
+                    <button onclick="openExpModal()" class="px-4 py-2.5 bg-tani-600 hover:bg-tani-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
+                        <i class="fa-solid fa-plus"></i> Catat Biaya
+                    </button>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs mb-6 flex justify-between items-center">
+                    <span class="text-sm font-semibold text-slate-600">Total Pengeluaran Operasional</span>
+                    <span class="text-xl font-bold text-orange-600">${formatRp(total)}</span>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-xs uppercase text-slate-500 font-semibold border-b border-slate-200">
+                                <tr>
+                                    <th class="px-4 py-3.5">Tanggal</th>
+                                    <th class="px-4 py-3.5">Kategori</th>
+                                    <th class="px-4 py-3.5">Blok Terkait</th>
+                                    <th class="px-4 py-3.5">Keterangan</th>
+                                    <th class="px-4 py-3.5">Nominal</th>
+                                    <th class="px-4 py-3.5 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${[...db.expenses].sort((a, b) => b.date.localeCompare(a.date)).map(e => `
+                                    <tr class="hover:bg-slate-50/70">
+                                        <td class="px-4 py-3 whitespace-nowrap">${formatDateID(e.date)}</td>
+                                        <td class="px-4 py-3 font-medium">${e.category}</td>
+                                        <td class="px-4 py-3 text-slate-600">${e.blockId ? getBlockName(e.blockId) : 'Umum'}</td>
+                                        <td class="px-4 py-3 text-slate-600">${e.notes || '-'}</td>
+                                        <td class="px-4 py-3 font-bold text-slate-900">${formatRp(e.amount)}</td>
+                                        <td class="px-4 py-3 text-right">
+                                            <button onclick="deleteExp('${e.id}')" class="p-1.5 text-slate-400 hover:text-cabai-600"><i class="fa-solid fa-trash"></i></button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openExpModal() {
+            const html = `
+                <form onsubmit="saveExp(event)" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal *</label>
+                            <input type="date" name="date" value="${getTodayStr(0)}" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
+                            <select name="category" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                                ${['Tenaga Kerja', 'BBM', 'Listrik & Air', 'Mulsa & Ajir', 'Sewa Alat', 'Lainnya'].map(c => `<option value="${c}">${c}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Blok Terkait (Opsional)</label>
+                        <select name="blockId" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                            <option value="">-- Biaya Umum Kebun --</option>
+                            ${db.blocks.map(b => `<option value="${b.id}">${b.code}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal (Rp) *</label>
+                        <input type="number" name="amount" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan</label>
+                        <input name="notes" placeholder="Contoh: Upah petik cabai 2 orang" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm text-slate-600 bg-slate-100 rounded-xl">Batal</button>
+                        <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-tani-600 rounded-xl">Simpan</button>
+                    </div>
+                </form>
+            `;
+            openModal('Catat Pengeluaran Lainnya', html);
+        }
+
+        function saveExp(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            db.expenses.push({
+                id: genId('exp'),
+                date: fd.get('date'),
+                category: fd.get('category'),
+                blockId: fd.get('blockId'),
+                amount: Number(fd.get('amount')),
+                notes: fd.get('notes').trim()
+            });
+            saveDB(); closeModal(); showToast('Pengeluaran disimpan'); renderCurrentPage();
+        }
+
+        function deleteExp(id) {
+            askConfirm('Hapus Pengeluaran?', 'Data biaya ini akan dihapus.', () => {
+                db.expenses = db.expenses.filter(x => x.id !== id);
+                saveDB(); showToast('Biaya dihapus', 'info'); renderCurrentPage();
+            });
+        }
+
+        // ==========================================
+        // 14. MODUL 9: HUTANG & PIUTANG
+        // ==========================================
+        function renderHutangPage(container) {
+            const list = db.debts.filter(d => d.type === hutangTab);
+            const totalSisa = list.filter(d => d.status !== 'Lunas').reduce((s, d) => s + (d.total - d.paid), 0);
+
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Hutang & Piutang</h2>
+                        <p class="text-sm text-slate-500">Catat pembayaran cicilan atau pelunasan dengan cepat.</p>
+                    </div>
+                    <button onclick="openDebtModal()" class="px-4 py-2.5 bg-tani-600 hover:bg-tani-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
+                        <i class="fa-solid fa-plus"></i> Tambah ${hutangTab === 'piutang' ? 'Piutang' : 'Hutang'}
+                    </button>
+                </div>
+
+                <!-- Tab -->
+                <div class="flex gap-2 mb-5 bg-white p-1.5 rounded-2xl border border-slate-200 w-fit">
+                    <button onclick="hutangTab='piutang'; renderCurrentPage();" class="px-5 py-2 rounded-xl text-sm font-semibold transition ${hutangTab === 'piutang' ? 'bg-sky-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'}">Piutang (Uang Masuk)</button>
+                    <button onclick="hutangTab='hutang'; renderCurrentPage();" class="px-5 py-2 rounded-xl text-sm font-semibold transition ${hutangTab === 'hutang' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'}">Hutang (Kewajiban)</button>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs mb-6 flex justify-between items-center">
+                    <span class="text-sm font-semibold text-slate-600">Total Sisa ${hutangTab === 'piutang' ? 'Piutang' : 'Hutang'} Belum Lunas</span>
+                    <span class="text-xl font-bold ${hutangTab === 'piutang' ? 'text-sky-600' : 'text-rose-600'}">${formatRp(totalSisa)}</span>
+                </div>
+
+                <div class="space-y-3">
+                    ${list.length === 0 ? `<div class="text-center py-10 bg-white rounded-2xl border border-dashed border-slate-300 text-slate-400">Belum ada data ${hutangTab}.</div>` :
+                    list.map(d => {
+                        const sisa = Math.max(0, d.total - d.paid);
+                        const badge = d.status === 'Lunas' ? 'bg-tani-100 text-tani-700' : d.status === 'Sebagian' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700';
+                        return `
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badge}">${d.status}</span>
+                                    <span class="text-xs text-slate-400">Jatuh Tempo: ${formatDateID(d.dueDate)}</span>
+                                </div>
+                                <h4 class="font-bold text-slate-900 text-base">${d.party}</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">${d.notes || '-'}</p>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <div class="text-right">
+                                    <p class="text-xs text-slate-400">Sisa / Total</p>
+                                    <p class="font-bold text-slate-900">${formatRp(sisa)} <span class="text-xs font-normal text-slate-400">/ ${formatRp(d.total)}</span></p>
+                                </div>
+                                ${d.status !== 'Lunas' ? `
+                                    <button onclick="openPayDebtModal('${d.id}')" class="px-3.5 py-2 bg-tani-600 hover:bg-tani-700 text-white rounded-xl text-xs font-semibold transition whitespace-nowrap">Bayar / Lunasi</button>
+                                ` : ''}
+                            </div>
+                        </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function openDebtModal() {
+            const html = `
+                <form onsubmit="saveDebt(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pihak / Tengkulak / Toko *</label>
+                        <input name="party" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal *</label>
+                            <input type="date" name="date" value="${getTodayStr(0)}" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Jatuh Tempo</label>
+                            <input type="date" name="dueDate" value="${getTodayStr(14)}" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal Total (Rp) *</label>
+                        <input type="number" name="total" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan</label>
+                        <input name="notes" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm text-slate-600 bg-slate-100 rounded-xl">Batal</button>
+                        <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-tani-600 rounded-xl">Simpan</button>
+                    </div>
+                </form>
+            `;
+            openModal(`Tambah ${hutangTab === 'piutang' ? 'Piutang' : 'Hutang'}`, html);
+        }
+
+        function saveDebt(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            db.debts.push({
+                id: genId('dbt'),
+                type: hutangTab,
+                party: fd.get('party').trim(),
+                date: fd.get('date'),
+                dueDate: fd.get('dueDate'),
+                total: Number(fd.get('total')),
+                paid: 0,
+                status: 'Belum Lunas',
+                notes: fd.get('notes').trim()
+            });
+            saveDB(); closeModal(); showToast('Catatan disimpan'); renderCurrentPage();
+        }
+
+        function openPayDebtModal(id) {
+            const d = db.debts.find(x => x.id === id);
+            if (!d) return;
+            const sisa = d.total - d.paid;
+            const html = `
+                <form onsubmit="applyPayDebt(event, '${id}')" class="space-y-4">
+                    <p class="text-sm text-slate-600">Pembayaran untuk <strong>${d.party}</strong><br>Sisa tagihan: <strong class="text-rose-600">${formatRp(sisa)}</strong></p>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal Bayar (Rp) *</label>
+                        <input type="number" name="amount" value="${sisa}" max="${sisa}" min="1" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl">
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm text-slate-600 bg-slate-100 rounded-xl">Batal</button>
+                        <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-tani-600 rounded-xl">Catat Pembayaran</button>
+                    </div>
+                </form>
+            `;
+            openModal('Catat Pembayaran / Lunasi', html);
+        }
+
+        function applyPayDebt(e, id) {
+            e.preventDefault();
+            const amount = Number(new FormData(e.target).get('amount')) || 0;
+            const d = db.debts.find(x => x.id === id);
+            if (d) {
+                d.paid = Math.min(d.total, d.paid + amount);
+                d.status = d.paid >= d.total ? 'Lunas' : 'Sebagian';
+                saveDB(); showToast('Pembayaran berhasil dicatat!');
+            }
+            closeModal(); renderCurrentPage();
+        }
+
+        // ==========================================
+        // 15. MODUL PENGATURAN & BACKUP JSON
+        // ==========================================
+        function renderPengaturanPage(container) {
+            container.innerHTML = `
+                <div class="mb-6">
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Backup & Manajemen Data</h2>
+                    <p class="text-sm text-slate-500">Semua data tersimpan aman di browser perangkat ini (localStorage). Lakukan backup rutin.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <div class="w-11 h-11 rounded-xl bg-tani-50 text-tani-600 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-download"></i></div>
+                        <h3 class="font-bold text-slate-900 mb-1">Ekspor Backup (JSON)</h3>
+                        <p class="text-sm text-slate-500 mb-4">Unduh seluruh data pertanian cabai Anda menjadi file .json untuk disimpan atau dipindah ke perangkat lain.</p>
+                        <button onclick="exportBackup()" class="px-5 py-2.5 bg-tani-600 hover:bg-tani-700 text-white text-sm font-semibold rounded-xl transition shadow-sm"><i class="fa-solid fa-file-arrow-down mr-2"></i>Unduh Backup JSON</button>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-upload"></i></div>
+                        <h3 class="font-bold text-slate-900 mb-1">Impor Backup (JSON)</h3>
+                        <p class="text-sm text-slate-500 mb-4">Pulihkan data dari file backup .json yang pernah Anda unduh sebelumnya.</p>
+                        <input type="file" id="import-file" accept=".json" onchange="importBackup(event)" class="hidden">
+                        <button onclick="document.getElementById('import-file').click()" class="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold rounded-xl transition shadow-sm"><i class="fa-solid fa-file-arrow-up mr-2"></i>Pilih File JSON</button>
+                    </div>
+                </div>
+
+                <!-- PANEL UNDUH FILE PWA LENGKAP -->
+                <div class="mt-6 bg-gradient-to-br from-tani-50 to-white p-6 rounded-2xl border border-tani-200 shadow-xs">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <div class="flex items-start gap-3">
+                            <div class="w-11 h-11 rounded-xl bg-tani-600 text-white flex items-center justify-center text-xl shrink-0 shadow-xs"><i class="fa-solid fa-mobile-screen-button"></i></div>
+                            <div>
+                                <h3 class="font-bold text-slate-900">Unduh File PWA Lengkap (Siap Hosting HTTPS)</h3>
+                                <p class="text-sm text-slate-600">Simpan <code>manifest.json</code> dan <code>sw.js</code> di folder yang sama dengan <code>index.html</code> saat upload ke GitHub Pages / Netlify.</p>
+                            </div>
+                        </div>
+                        <button onclick="openInstallGuideModal()" class="px-4 py-2 bg-white border border-tani-200 text-tani-700 hover:bg-tani-50 text-xs font-semibold rounded-xl transition shrink-0">
+                            <i class="fa-solid fa-circle-question mr-1"></i> Panduan Instal
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white p-4 rounded-xl border border-slate-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-bold text-sm text-slate-800"><i class="fa-solid fa-file-code text-tani-600 mr-1.5"></i> manifest.json</span>
+                                <span class="text-[11px] font-medium text-slate-400">Ikon & Identitas PWA</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="downloadPwaManifest()" class="flex-1 py-2 px-3 bg-tani-600 hover:bg-tani-700 text-white rounded-lg text-xs font-semibold transition"><i class="fa-solid fa-download mr-1"></i> Unduh</button>
+                                <button onclick="copyPwaFile('manifest')" class="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition"><i class="fa-solid fa-copy mr-1"></i> Salin Kode</button>
+                            </div>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl border border-slate-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-bold text-sm text-slate-800"><i class="fa-solid fa-gears text-sky-600 mr-1.5"></i> sw.js</span>
+                                <span class="text-[11px] font-medium text-slate-400">Service Worker Offline</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="downloadPwaSw()" class="flex-1 py-2 px-3 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-semibold transition"><i class="fa-solid fa-download mr-1"></i> Unduh</button>
+                                <button onclick="copyPwaFile('sw')" class="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition"><i class="fa-solid fa-copy mr-1"></i> Salin Kode</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 bg-white p-6 rounded-2xl border border-rose-200 shadow-xs">
+                    <h3 class="font-bold text-rose-700 mb-1">Zona Reset Data</h3>
+                    <p class="text-sm text-slate-500 mb-4">Kembalikan aplikasi ke data contoh awal atau kosongkan seluruh data.</p>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="resetSampleData()" class="px-4 py-2.5 bg-amber-100 text-amber-800 hover:bg-amber-200 text-sm font-semibold rounded-xl transition">Reset ke Data Contoh</button>
+                        <button onclick="clearAllData()" class="px-4 py-2.5 bg-rose-600 text-white hover:bg-rose-700 text-sm font-semibold rounded-xl transition">Hapus Semua Data</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function exportBackup() {
+            const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup-tanicabai-${getTodayStr(0)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('File backup berhasil diunduh!');
+        }
+
+        function importBackup(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (parsed && Array.isArray(parsed.blocks)) {
+                        db = parsed;
+                        saveDB();
+                        showToast('Data backup berhasil dipulihkan!');
+                        navigateTo('dashboard');
+                    } else {
+                        showToast('Format file backup tidak valid!', 'error');
+                    }
+                } catch (err) {
+                    showToast('Gagal membaca file JSON!', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetSampleData() {
+            askConfirm('Reset ke Data Contoh?', 'Data saat ini akan diganti dengan data simulasi awal.', () => {
+                db = createSampleData();
+                saveDB();
+                showToast('Data contoh berhasil dimuat ulang!');
+                navigateTo('dashboard');
+            });
+        }
+
+        function clearAllData() {
+            askConfirm('Hapus Semua Data?', 'Seluruh data kebun akan dikosongkan permanen!', () => {
+                db = { blocks: [], tengkulak: [], inventory: [], schedules: [], sales: [], purchases: [], expenses: [], debts: [] };
+                saveDB();
+                showToast('Semua data telah dikosongkan', 'info');
+                navigateTo('dashboard');
+            });
+        }
+
+        // ==========================================
+        // 16. INISIALISASI APLIKASI
+        // ==========================================
+        // 16. INISIALISASI PWA (MANIFEST, SW, INSTALL & OFFLINE)
+        // ==========================================
+        let deferredInstallPrompt = null;
+
+        function getPwaIconSvg(size = 192) {
+            return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 192 192">
+                <defs>
+                    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#16a34a"/>
+                        <stop offset="100%" stop-color="#166534"/>
+                    </linearGradient>
+                </defs>
+                <rect width="192" height="192" rx="42" fill="url(#bg)"/>
+                <circle cx="96" cy="96" r="64" fill="#f0fdf4" fill-opacity="0.14"/>
+                <path d="M116 48c-10-4-18 4-20 12 10 2 18-2 20-12z" fill="#86efac"/>
+                <path d="M98 56c2-12 10-18 18-16" stroke="#dcfce7" stroke-width="6" stroke-linecap="round" fill="none"/>
+                <path d="M108 64c16 8 18 32 4 56-12 20-34 36-52 34-6-1-8-6-4-11 10-12 20-26 24-44 4-18 12-40 28-35z" fill="#ef4444" stroke="#fee2e2" stroke-width="3"/>
+                <path d="M98 78c-2 14-8 28-16 42" stroke="#fca5a5" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.7"/>
+            </svg>`;
+        }
+
+        function getPwaManifestObject() {
+            const icon192 = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(getPwaIconSvg(192));
+            const icon512 = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(getPwaIconSvg(512));
+            return {
+                name: 'TaniCabai Pro',
+                short_name: 'TaniCabai',
+                description: 'Aplikasi manajemen pertanian cabai lengkap dengan dukungan offline.',
+                start_url: './index.html',
+                scope: './',
+                display: 'standalone',
+                orientation: 'portrait-primary',
+                theme_color: '#16a34a',
+                background_color: '#f0fdf4',
+                icons: [
+                    { src: icon192, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                    { src: icon512, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                ]
+            };
+        }
+
+        function getPwaSwCode() {
+            return `const CACHE_NAME = 'tanicabai-pro-v1';
+const ASSETS_TO_CACHE = [
+    './',
+    './index.html',
+    './manifest.json'
+];
+
+self.addEventListener('install', (event) => {
+    event.waitUntil(
+        caches.open(CACHE_NAME).then((cache) => {
+            return cache.addAll(ASSETS_TO_CACHE).catch(() => {});
+        })
+    );
+    self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil(
+        caches.keys().then((keys) =>
+            Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+        )
+    );
+    self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+    if (event.request.method !== 'GET') return;
+    event.respondWith(
+        caches.match(event.request).then((cached) => {
+            if (cached) return cached;
+            return fetch(event.request).then((response) => {
+                if (!response || response.status !== 200 || response.type !== 'basic') {
+                    return response;
+                }
+                const clone = response.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+                return response;
+            }).catch(() => caches.match('./index.html'));
+        })
+    );
+});`;
+        }
+
+        function initPwaFeatures() {
+            try {
+                // Pasang favicon & apple touch icon SVG cabai
+                const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(getPwaIconSvg(192));
+                const fav = document.getElementById('pwa-favicon');
+                const apple = document.getElementById('pwa-apple-icon');
+                if (fav) fav.href = iconUrl;
+                if (apple) apple.href = iconUrl;
+
+                // Buat manifest dinamis via Blob URL
+                const manifestJson = JSON.stringify(getPwaManifestObject(), null, 2);
+                const manifestBlob = new Blob([manifestJson], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const manifestLink = document.getElementById('pwa-manifest-link');
+                if (manifestLink) manifestLink.href = manifestUrl;
+
+                // Registrasi Service Worker (prioritas ./sw.js, fallback inline Blob URL)
+                if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+                    navigator.serviceWorker.register('./sw.js').catch(() => {
+                        try {
+                            const swBlob = new Blob([getPwaSwCode()], { type: 'text/javascript' });
+                            const swUrl = URL.createObjectURL(swBlob);
+                            navigator.serviceWorker.register(swUrl).catch(() => {});
+                        } catch (e) {}
+                    });
+                }
+            } catch (e) {
+                console.warn('Inisialisasi PWA dilewati:', e);
+            }
+
+            // Event sebelum prompt instalasi muncul
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                showToast('Aplikasi siap diinstal! Klik tombol "Instal Aplikasi".', 'info');
+            });
+
+            window.addEventListener('appinstalled', () => {
+                deferredInstallPrompt = null;
+                showToast('TaniCabai Pro berhasil diinstal di perangkat!');
+                const sBtn = document.getElementById('sidebar-install-btn');
+                const hBtn = document.getElementById('header-install-btn');
+                if (sBtn) sBtn.classList.add('hidden');
+                if (hBtn) hBtn.classList.add('hidden');
+            });
+
+            // Status Online / Offline real-time
+            updateNetworkStatus();
+            window.addEventListener('online', () => {
+                updateNetworkStatus();
+                showToast('Koneksi kembali Online');
+            });
+            window.addEventListener('offline', () => {
+                updateNetworkStatus();
+                showToast('Anda sedang Offline — data lokal tetap aman', 'info');
+            });
+        }
+
+        function updateNetworkStatus() {
+            const online = navigator.onLine;
+            const dBadge = document.getElementById('desktop-network-badge');
+            const mDot = document.getElementById('mobile-network-dot');
+            if (dBadge) {
+                dBadge.className = `flex items-center gap-1.5 font-semibold ${online ? 'text-tani-700' : 'text-amber-600'}`;
+                dBadge.innerHTML = `<span class="w-2 h-2 rounded-full ${online ? 'bg-tani-500' : 'bg-amber-500'}"></span> ${online ? 'Online' : 'Offline'}`;
+            }
+            if (mDot) {
+                mDot.className = `w-2.5 h-2.5 rounded-full ${online ? 'bg-tani-500 ring-2 ring-tani-100' : 'bg-amber-500 ring-2 ring-amber-100'}`;
+                mDot.title = online ? 'Online' : 'Offline';
+            }
+        }
+
+        function triggerInstallApp() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                deferredInstallPrompt.userChoice.then((choice) => {
+                    if (choice.outcome === 'accepted') {
+                        showToast('Menginstal TaniCabai Pro...');
+                    }
+                    deferredInstallPrompt = null;
+                });
+            } else {
+                openInstallGuideModal();
+            }
+        }
+
+        function openInstallGuideModal() {
+            const html = `
+                <div class="space-y-4 text-sm text-slate-600">
+                    <div class="p-3.5 rounded-xl bg-tani-50 border border-tani-200 text-tani-900">
+                        <p class="font-semibold mb-0.5"><i class="fa-solid fa-circle-info mr-1.5"></i> Cara Instal TaniCabai Pro</p>
+                        <p class="text-xs text-tani-700">Jika browser belum memunculkan tombol instal otomatis, ikuti langkah di bawah ini:</p>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <p class="font-bold text-slate-800 mb-1"><i class="fa-brands fa-android text-tani-600 mr-1.5"></i> Android (Chrome)</p>
+                            <p class="text-xs">Ketuk ikon menu <strong>⋮</strong> di kanan atas → pilih <strong>Instal aplikasi</strong> atau <strong>Tambahkan ke Layar utama</strong>.</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <p class="font-bold text-slate-800 mb-1"><i class="fa-brands fa-apple text-slate-800 mr-1.5"></i> iPhone / iPad (Safari)</p>
+                            <p class="text-xs">Ketuk tombol <strong>Bagikan (Share)</strong> di bawah → pilih <strong>Tambah ke Layar Utama</strong>.</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <p class="font-bold text-slate-800 mb-1"><i class="fa-solid fa-laptop text-sky-600 mr-1.5"></i> Desktop (Chrome / Edge)</p>
+                            <p class="text-xs">Klik ikon instal di address bar, atau menu <strong>⋮</strong> → <strong>Simpan dan bagikan</strong> → <strong>Buat pintasan</strong> (centang <em>Buka sebagai jendela</em>).</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-2">
+                        <button onclick="closeModal()" class="px-4 py-2 bg-tani-600 hover:bg-tani-700 text-white font-semibold rounded-xl text-xs">Mengerti</button>
+                    </div>
+                </div>
+            `;
+            openModal('Panduan Instalasi Aplikasi', html);
+        }
+
+        function downloadTextFile(filename, content, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`File ${filename} berhasil diunduh!`);
+        }
+
+        function downloadPwaManifest() {
+            downloadTextFile('manifest.json', JSON.stringify(getPwaManifestObject(), null, 2), 'application/manifest+json');
+        }
+
+        function downloadPwaSw() {
+            downloadTextFile('sw.js', getPwaSwCode(), 'text/javascript');
+        }
+
+        function copyPwaFile(type) {
+            const content = type === 'manifest' ? JSON.stringify(getPwaManifestObject(), null, 2) : getPwaSwCode();
+            const ta = document.createElement('textarea');
+            ta.value = content;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Kode ${type === 'manifest' ? 'manifest.json' : 'sw.js'} disalin!`);
+            } catch (e) {
+                showToast('Gagal menyalin kode', 'error');
+            }
+            ta.remove();
+        }
+
+        // ==========================================
+        // 17. INISIALISASI APLIKASI
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            initPwaFeatures();
+            renderNavigation();
+            renderCurrentPage();
+        });
+    </script>
+</body>
+</html>
